@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CourseRegistration.Api/CourseRegistration.Api.csproj" />
+    <Project Path="src/CourseRegistration.Client/CourseRegistration.Client.csproj" />
+  </Folder>
+</Solution>
