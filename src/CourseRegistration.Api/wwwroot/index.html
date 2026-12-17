@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cổng thông tin đăng ký tín chỉ - Đề tài 02</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+    <style>
+        :root {
+            --bg-page: #f4f6fa;
+            --bg-surface: #ffffff;
+            --border: #d7e0ea;
+            --border-light: #e5ebf2;
+            --text-main: #1b2430;
+            --text-muted: #5a6778;
+            --tab-bg: #b8d8fb;
+            --tab-text: #0f2f5c;
+            --nav-active-bg: #cfe2ff;
+            --nav-active-text: #0b4a9f;
+            --primary: #0d6efd;
+            --primary-hover: #0b5ed7;
+            --primary-soft: #eef5ff;
+            --row-selected: #c4ddfc;
+            --row-full: #fff8c5;
+            --danger: #dc2626;
+            --danger-soft: #fef2f2;
+            --success: #16a34a;
+            --success-soft: #dcfce7;
+            --warning: #b45309;
+            --warning-soft: #fef3c7;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+            font-size: 13.5px;
+            color: var(--text-main);
+            background: var(--bg-page);
+            line-height: 1.45;
+        }
+
+        /* ================= HEADER ================= */
+        .site-header {
+            background: var(--bg-surface);
+            border-bottom: 1px solid var(--border);
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+
+        .header-inner {
+            max-width: 1440px;
+            margin: 0 auto;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 280px;
+        }
+
+        .brand-logo { width: 48px; height: 48px; flex-shrink: 0; }
+
+        .brand-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: #1e293b;
+            text-transform: uppercase;
+            line-height: 1.3;
+        }
+
+        .brand-subtitle {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #0b4a9f;
+            text-transform: uppercase;
+        }
+
+        .header-right {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 8px;
+        }
+
+        .top-nav {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .nav-link {
+            font-size: 13px;
+            font-weight: 600;
+            color: #1f2937;
+            text-decoration: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+        }
+
+        .nav-link:hover { background: #f1f5f9; }
+        .nav-link.active { background: var(--nav-active-bg); color: var(--nav-active-text); }
+
+        .period-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #dc2626;
+        }
+
+        .timer-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #334155;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .ready-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12.5px;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 999px;
+            border: 1px solid transparent;
+            cursor: pointer;
+            background: transparent;
+            transition: background 0.15s ease;
+        }
+
+        .ready-btn.online { color: var(--success); background: #f0fdf4; border-color: #bbf7d0; }
+        .ready-btn.offline { color: var(--danger); background: var(--danger-soft); border-color: #fecaca; }
+        .ready-btn.reconnecting { color: var(--warning); background: var(--warning-soft); border-color: #fde68a; }
+
+        .student-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-top: 1px solid var(--border-light);
+            padding-top: 6px;
+        }
+
+        .avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: #cfe5ff;
+            color: #2563eb;
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+
+        .student-info { display: flex; flex-direction: column; gap: 1px; }
+
+        .student-id-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .student-id-input {
+            width: 126px;
+            padding: 2px 7px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #0f172a;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            background: #f8fafc;
+        }
+
+        .student-id-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: #fff;
+        }
+
+        .student-name { font-weight: 600; color: #1f2937; font-size: 13px; }
+        .student-meta { font-size: 11.5px; color: var(--text-muted); }
+
+        .btn-apply-sv {
+            padding: 2px 8px;
+            font-size: 11.5px;
+            font-weight: 600;
+            border: 1px solid #93c5fd;
+            border-radius: 4px;
+            background: #eff6ff;
+            color: var(--nav-active-text);
+            cursor: pointer;
+        }
+
+        .btn-apply-sv:hover { background: #dbeafe; }
+
+        /* ================= MAIN CONTAINER ================= */
+        .container {
+            max-width: 1440px;
+            margin: 18px auto 32px;
+            padding: 0 20px;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 42% 1fr;
+            gap: 18px;
+            align-items: start;
+        }
+
+        .bottom-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+            margin-top: 20px;
+            align-items: start;
+        }
+
+        @media (max-width: 1080px) {
+            .main-grid, .bottom-grid { grid-template-columns: 1fr; }
+            .header-right { align-items: flex-start; width: 100%; }
+            .student-bar { width: 100%; justify-content: flex-start; }
+        }
+
+        /* ================= SECTION TAB & CARD ================= */
+        .section-top {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .tab-header {
+            background: var(--tab-bg);
+            color: var(--tab-text);
+            font-size: 12.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.2px;
+            padding: 8px 18px;
+            border-radius: 8px 8px 0 0;
+            display: inline-block;
+            border: 1px solid #a4cbf7;
+            border-bottom: none;
+        }
+
+        .filter-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+            flex-wrap: wrap;
+        }
+
+        .select-filter {
+            padding: 6px 10px;
+            font-size: 13px;
+            border: 1px solid #cbd5e1;
+            border-radius: 5px;
+            background: #fff;
+            color: #1e293b;
+            min-width: 215px;
+        }
+
+        .select-filter:focus { outline: none; border-color: var(--primary); }
+
+        .card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: 0 8px 8px 8px;
+            box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+            overflow: hidden;
+        }
+
+        .table-wrap { overflow-x: auto; max-height: 430px; overflow-y: auto; }
+        .table-wrap-sm { max-height: 290px; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+
+        thead th {
+            background: #f1f5f9;
+            color: #1e293b;
+            font-weight: 700;
+            text-align: center;
+            padding: 9px 10px;
+            border-bottom: 1px solid var(--border);
+            border-right: 1px solid var(--border-light);
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            white-space: nowrap;
+        }
+
+        thead th:last-child, tbody td:last-child { border-right: none; }
+
+        tbody td {
+            padding: 10px 10px;
+            border-bottom: 1px solid var(--border-light);
+            border-right: 1px solid var(--border-light);
+            vertical-align: middle;
+        }
+
+        tbody tr:last-child td { border-bottom: none; }
+        tbody tr:hover:not(.row-selected):not(.row-full) { background: #f8fbff; }
+
+        tr.row-selected { background: var(--row-selected) !important; }
+        tr.row-selected td { border-color: #a8caf5; }
+        tr.row-full { background: var(--row-full) !important; }
+        tr.row-full td { border-color: #ebe29a; }
+
+        .td-center { text-align: center; }
+        .course-title { font-weight: 700; color: #0f172a; }
+        .course-code-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+        /* ================= BADGES ================= */
+        .badge-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 8px;
+            font-size: 11px;
+            font-weight: 600;
+            border-radius: 4px;
+            white-space: nowrap;
+        }
+
+        .pill-blue { background: #0d6efd; color: #fff; }
+        .pill-cyan { background: #0284c7; color: #fff; }
+        .pill-slate { background: #e2e8f0; color: #334155; }
+        .pill-green { background: var(--success-soft); color: #166534; border: 1px solid #86efac; }
+        .pill-amber { background: var(--warning-soft); color: #92400e; border: 1px solid #fcd34d; }
+        .pill-red { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+        .pill-watch { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; }
+
+        .remain-open { font-weight: 700; color: #15803d; font-size: 13.5px; }
+        .remain-low { font-weight: 700; color: #d97706; font-size: 13.5px; }
+        .remain-full { font-weight: 700; color: var(--danger); font-size: 13.5px; }
+
+        .progress-track {
+            width: 72px;
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 999px;
+            overflow: hidden;
+            margin: 4px auto 0;
+        }
+
+        .progress-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+
+        /* ================= BUTTONS ================= */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            padding: 5px 12px;
+            font-size: 12.5px;
+            font-weight: 600;
+            border-radius: 4px;
+            border: 1px solid #cbd5e1;
+            background: #fff;
+            color: #1e293b;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            white-space: nowrap;
+        }
+
+        .btn:hover:not(:disabled) { background: #f1f5f9; }
+        .btn:disabled { cursor: not-allowed; opacity: 0.58; }
+
+        .btn-outline-primary { border-color: #3b82f6; color: var(--primary); background: #fff; }
+        .btn-outline-primary:hover:not(:disabled) { background: var(--primary-soft); }
+        .btn-outline-primary:disabled { border-color: #93c5fd; color: #60a5fa; background: rgba(255, 255, 255, 0.55); }
+
+        .btn-outline-dark { border-color: #334155; color: #0f172a; background: #fff; }
+        .btn-outline-dark:hover:not(:disabled) { background: #e2e8f0; }
+
+        .btn-outline-danger { border-color: #f87171; color: var(--danger); background: #fff; }
+        .btn-outline-danger:hover:not(:disabled) { background: var(--danger-soft); }
+
+        .btn-outline-success { border-color: #22c55e; color: #15803d; background: #f0fdf4; }
+        .btn-outline-success:hover:not(:disabled) { background: #dcfce7; }
+
+        .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+        .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+
+        .btn-sm { padding: 3px 8px; font-size: 11.8px; }
+
+        .note-footer {
+            font-size: 12px;
+            font-style: italic;
+            color: #334155;
+            text-align: right;
+            margin-top: 6px;
+        }
+
+        /* ================= SIGNALR PANEL ================= */
+        .signalr-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+            padding: 9px 10px;
+            background: #f8fafc;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .log-box {
+            background: #0f172a;
+            color: #e2e8f0;
+            font-family: Consolas, "Courier New", monospace;
+            font-size: 12.2px;
+            padding: 11px 13px;
+            height: 225px;
+            overflow-y: auto;
+            line-height: 1.55;
+        }
+
+        .log-line { word-break: break-word; margin-bottom: 2px; }
+        .log-system { color: #fbbf24; }
+        .log-personal { color: #38bdf8; }
+        .log-group { color: #4ade80; }
+        .log-broadcast { color: #f87171; font-weight: 700; }
+        .log-post { color: #c4b5fd; }
+        .log-delete { color: #fdba74; }
+        .log-error { color: #fb7185; }
+
+        .empty-cell {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 22px 12px !important;
+            font-style: italic;
+        }
+
+        /* ================= TOAST ================= */
+        .toast-container {
+            position: fixed;
+            right: 18px;
+            bottom: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            z-index: 100;
+            max-width: 360px;
+        }
+
+        .toast {
+            background: #1e293b;
+            color: #f8fafc;
+            padding: 10px 14px;
+            border-radius: 6px;
+            font-size: 12.5px;
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25);
+            border-left: 4px solid var(--primary);
+            animation: slideIn 0.2s ease;
+        }
+
+        .toast.success { border-left-color: #22c55e; }
+        .toast.error { border-left-color: #ef4444; }
+        .toast.warning { border-left-color: #f59e0b; }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ================= HEADER ================= -->
+    <header class="site-header">
+        <div class="header-inner">
+            <div class="brand">
+                <svg class="brand-logo" viewBox="0 0 64 64" fill="none" aria-label="Logo ICTU">
+                    <circle cx="32" cy="32" r="30" fill="#e8f2ff" stroke="#0b4a9f" stroke-width="2.5"/>
+                    <path d="M12 26L32 16L52 26L32 36L12 26Z" fill="#0d6efd"/>
+                    <path d="M20 30V41C20 44.5 25.4 48 32 48C38.6 48 44 44.5 44 41V30L32 36L20 30Z" fill="#0b4a9f"/>
+                    <path d="M52 26V38" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round"/>
+                    <circle cx="52" cy="40" r="2.5" fill="#f59e0b"/>
+                </svg>
+                <div>
+                    <div class="brand-title">Đại học Công nghệ Thông tin &amp; Truyền thông Thái Nguyên</div>
+                    <div class="brand-subtitle">Cổng thông tin đăng ký tín chỉ</div>
+                </div>
+            </div>
+
+            <div class="header-right">
+                <nav class="top-nav">
+                    <button type="button" class="nav-link" id="navHome">Trang chủ</button>
+                    <span class="nav-link active">Đăng ký tín chỉ</span>
+                    <span class="period-badge" id="periodWindow">⏱ --/-- 00:00 → --/-- 23:00</span>
+                    <span class="timer-badge" id="sessionTimer">🕒 60:00</span>
+                    <button type="button" class="ready-btn offline" id="btnConnToggle" title="Bấm để Kết nối / Ngắt kết nối SignalR">
+                        ● Chưa kết nối
+                    </button>
+                </nav>
+
+                <div class="student-bar">
+                    <div class="avatar" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 12c2.7 0 4.9-2.2 4.9-4.9S14.7 2.2 12 2.2 7.1 4.4 7.1 7.1 9.3 12 12 12zm0 2.4c-3.3 0-9.8 1.6-9.8 4.9v2.5h19.6v-2.5c0-3.3-6.5-4.9-9.8-4.9z"/>
+                        </svg>
+                    </div>
+                    <div class="student-info">
+                        <div class="student-id-row">
+                            <input type="text" id="studentIdInput" class="student-id-input" value="DTC245200311" title="Nhập mã sinh viên để tra cứu / đăng ký" />
+                            <span class="student-name" id="studentName">- Giang Minh Anh</span>
+                            <button type="button" class="btn-apply-sv" id="btnSwitchStudent">Đổi SV</button>
+                        </div>
+                        <div class="student-meta" id="studentMeta">Lớp: CNTT K23K - Khoa: Khoa Công nghệ thông tin</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ================= NỘI DUNG CHÍNH ================= -->
+    <main class="container">
+        <div class="main-grid">
+            <!-- BẢNG TRÁI: DANH SÁCH HỌC PHẦN -->
+            <section>
+                <div class="section-top">
+                    <div class="tab-header">Danh sách học phần đăng ký học</div>
+                </div>
+                <div class="card">
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="width: 48px;">STT</th>
+                                    <th style="text-align: left;">Học phần</th>
+                                    <th style="width: 82px;">Tổng sĩ số</th>
+                                    <th style="width: 96px;">#</th>
+                                </tr>
+                            </thead>
+                            <tbody id="leftCourseBody">
+                                <tr><td colspan="4" class="empty-cell">Đang tải danh sách học phần từ /courses...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- BẢNG PHẢI: DANH SÁCH LỚP TÍN CHỈ -->
+            <section>
+                <div class="section-top">
+                    <div class="tab-header">Danh sách các lớp tín chỉ được lựa chọn đăng ký</div>
+                    <div class="filter-toolbar">
+                        <select id="groupFilterSelect" class="select-filter" aria-label="Lọc nhóm lớp">
+                            <option value="all">-- Chọn nhóm lớp (Tất cả) --</option>
+                            <option value="open">Chỉ lớp còn chỗ</option>
+                            <option value="full">Chỉ lớp đã hết chỗ</option>
+                            <option value="watched">Chỉ lớp đang theo dõi (SignalR)</option>
+                        </select>
+                        <button type="button" class="btn btn-outline-primary" id="btnReload">↻ Tải lại</button>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="width: 46px;">STT</th>
+                                    <th style="text-align: left;">Tên lớp tín chỉ</th>
+                                    <th style="width: 100px;">Sĩ số</th>
+                                    <th style="width: 82px;">Còn trống</th>
+                                    <th style="width: 120px;">Nhóm SignalR</th>
+                                    <th style="width: 96px;">#</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rightClassBody">
+                                <tr><td colspan="6" class="empty-cell">Đang tải dữ liệu...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="note-footer">
+                    Lưu ý: Màu vàng là lớp đã hết chỗ đăng ký — sẽ không đăng ký được.
+                </div>
+            </section>
+        </div>
+
+        <!-- ================= KHU VỰC PHÍA DƯỚI ================= -->
+        <div class="bottom-grid">
+            <!-- TRÁI DƯỚI: HỌC PHẦN ĐÃ ĐĂNG KÝ CỦA SINH VIÊN -->
+            <section>
+                <div class="section-top">
+                    <div class="tab-header" id="myRegsHeader">Danh sách học phần đã đăng ký (DTC245200311 - Giang Minh Anh)</div>
+                </div>
+                <div class="card">
+                    <div class="table-wrap table-wrap-sm">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="width: 46px;">STT</th>
+                                    <th style="text-align: left;">Lớp học phần</th>
+                                    <th style="width: 138px;">Thời gian ĐK</th>
+                                    <th style="width: 90px;">Trạng thái</th>
+                                    <th style="width: 92px;">#</th>
+                                </tr>
+                            </thead>
+                            <tbody id="myRegsBody">
+                                <tr><td colspan="5" class="empty-cell">Chưa có học phần nào được đăng ký.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PHẢI DƯỚI: SIGNALR & KIỂM THỬ THỜI GIAN THỰC -->
+            <section>
+                <div class="section-top">
+                    <div class="tab-header">Bảng tin Real-time (SignalR) &amp; Kiểm thử nhanh</div>
+                </div>
+                <div class="card">
+                    <div class="signalr-toolbar">
+                        <button type="button" class="btn btn-primary btn-sm" id="btnConnect">1. Kết nối</button>
+                        <button type="button" class="btn btn-sm" id="btnDisconnect" disabled>Ngắt</button>
+                        <button type="button" class="btn btn-outline-primary btn-sm" id="btnEcho" disabled>2. Echo SV</button>
+                        <button type="button" class="btn btn-outline-success btn-sm" id="btnSimOther">Mô phỏng SV khác</button>
+                        <button type="button" class="btn btn-outline-danger btn-sm" id="btnTestFull">Test đầy lớp (400)</button>
+                        <button type="button" class="btn btn-sm" id="btnClearLog" style="margin-left: auto;">Xóa log</button>
+                    </div>
+                    <div id="logBox" class="log-box"></div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script>
+        // ================= DỮ LIỆU HỒ SƠ SINH VIÊN (DEMO CLIENT) =================
+        const presetProfiles = {
+            "DTC245200311": {
+                name: "Giang Minh Anh",
+                className: "CNTT K23K",
+                faculty: "Khoa Công nghệ thông tin"
+            },
+            "DTC245200312": {
+                name: "Nguyễn Đức Huy",
+                className: "CNTT K23K",
+                faculty: "Khoa Công nghệ thông tin"
+            },
+            "SV001": {
+                name: "Trần Thị Minh Châu",
+                className: "CNTT K23A",
+                faculty: "Khoa Công nghệ thông tin"
+            },
+            "SV002": {
+                name: "Lê Hoàng Nam",
+                className: "CNTT K23B",
+                faculty: "Khoa Công nghệ thông tin"
+            },
+            "SV003": {
+                name: "Phạm Thu Hà",
+                className: "KTPM K23A",
+                faculty: "Khoa Kỹ thuật phần mềm"
+            }
+        };
+
+        const lastNames = ["Nguyễn", "Trần", "Lê", "Phạm", "Hoàng", "Phan", "Vũ", "Võ", "Đặng", "Bùi", "Đỗ", "Hồ", "Ngô", "Dương", "Đinh"];
+        const middleNames = ["Minh", "Đức", "Quang", "Hữu", "Thị", "Ngọc", "Thu", "Gia", "Hoàng", "Văn", "Phương", "Thanh", "Tuấn", "Bảo", "Khánh"];
+        const firstNames = ["Anh", "Huy", "Nam", "Linh", "Hà", "Trang", "Hưng", "Khoa", "Tú", "Duy", "Khang", "Vy", "Nhi", "Tâm", "Phúc", "Đạt", "Long", "Sơn", "Yến", "Thảo", "Quân", "Chi"];
+        const classOptions = [
+            { className: "CNTT K23A", faculty: "Khoa Công nghệ thông tin" },
+            { className: "CNTT K23B", faculty: "Khoa Công nghệ thông tin" },
+            { className: "CNTT K23K", faculty: "Khoa Công nghệ thông tin" },
+            { className: "KTPM K23A", faculty: "Khoa Kỹ thuật phần mềm" },
+            { className: "HTTT K23A", faculty: "Khoa Hệ thống thông tin" }
+        ];
+
+        const studentProfileCache = new Map();
+        const usedNames = new Set(Object.values(presetProfiles).map(p => p.name));
+
+        function hashStudentId(str) {
+            let hash = 2166136261;
+            for (let i = 0; i < str.length; i++) {
+                hash ^= str.charCodeAt(i);
+                hash = Math.imul(hash, 16777619);
+            }
+            return hash >>> 0;
+        }
+
+        function getStudentProfile(studentId) {
+            const key = studentId.trim().toUpperCase();
+            if (presetProfiles[key]) return presetProfiles[key];
+            if (studentProfileCache.has(key)) return studentProfileCache.get(key);
+
+            let salt = 0;
+            let profile = null;
+            while (!profile) {
+                const h = hashStudentId(`${key}#${salt}`);
+                const ln = lastNames[h % lastNames.length];
+                const mn = middleNames[(h >>> 4) % middleNames.length];
+                const fn = firstNames[(h >>> 9) % firstNames.length];
+                const fullName = `${ln} ${mn} ${fn}`;
+                if (!usedNames.has(fullName) || salt > 100) {
+                    const cls = classOptions[(h >>> 14) % classOptions.length];
+                    profile = { name: fullName, className: cls.className, faculty: cls.faculty };
+                    usedNames.add(fullName);
+                }
+                salt++;
+            }
+
+            studentProfileCache.set(key, profile);
+            return profile;
+        }
+
+        // ================= TRẠNG THÁI ỨNG DỤNG =================
+        let courses = [];
+        let myRegistrations = [];
+        let selectedSubjectCode = null;
+        let activeStudentId = "DTC245200311";
+        const joinedGroups = new Set();
+
+        // ================= DOM REFS =================
+        const periodWindow = document.getElementById("periodWindow");
+        const sessionTimer = document.getElementById("sessionTimer");
+        const btnConnToggle = document.getElementById("btnConnToggle");
+        const studentIdInput = document.getElementById("studentIdInput");
+        const studentNameEl = document.getElementById("studentName");
+        const studentMetaEl = document.getElementById("studentMeta");
+        const btnSwitchStudent = document.getElementById("btnSwitchStudent");
+        const navHome = document.getElementById("navHome");
+
+        const leftCourseBody = document.getElementById("leftCourseBody");
+        const rightClassBody = document.getElementById("rightClassBody");
+        const groupFilterSelect = document.getElementById("groupFilterSelect");
+        const btnReload = document.getElementById("btnReload");
+
+        const myRegsHeader = document.getElementById("myRegsHeader");
+        const myRegsBody = document.getElementById("myRegsBody");
+
+        const btnConnect = document.getElementById("btnConnect");
+        const btnDisconnect = document.getElementById("btnDisconnect");
+        const btnEcho = document.getElementById("btnEcho");
+        const btnSimOther = document.getElementById("btnSimOther");
+        const btnTestFull = document.getElementById("btnTestFull");
+        const btnClearLog = document.getElementById("btnClearLog");
+        const logBox = document.getElementById("logBox");
+        const toastContainer = document.getElementById("toastContainer");
+
+        // ================= SIGNALR HUB =================
+        const connection = new signalR.HubConnectionBuilder()
+            .withUrl("/hubs/courses")
+            .withAutomaticReconnect()
+            .build();
+
+        function isConnected() {
+            return connection.state === signalR.HubConnectionState.Connected;
+        }
+
+        function getRemaining(course) {
+            if (typeof course.remainingSeats === "number") return course.remainingSeats;
+            return Math.max(0, (course.maxCapacity ?? 0) - (course.enrolledCount ?? 0));
+        }
+
+        function getSubjectKey(code) {
+            if (!code) return "OTHER";
+            return code.includes(".") ? code.split(".")[0].trim() : code.trim();
+        }
+
+        function getBaseCourseName(name) {
+            if (!name) return "";
+            return name.replace(/\s*\(N\d+\)\s*$/i, "").trim();
+        }
+
+        function buildSubjects() {
+            const map = new Map();
+            for (const c of courses) {
+                const key = getSubjectKey(c.code);
+                if (!map.has(key)) {
+                    map.set(key, {
+                        code: key,
+                        name: getBaseCourseName(c.name),
+                        sections: []
+                    });
+                }
+                map.get(key).sections.push(c);
+            }
+
+            const subjects = Array.from(map.values());
+            subjects.sort((a, b) => a.code.localeCompare(b.code, "vi"));
+            for (const s of subjects) {
+                s.sections.sort((a, b) => a.code.localeCompare(b.code, "vi"));
+                s.enrolledTotal = s.sections.reduce((sum, x) => sum + (x.enrolledCount ?? 0), 0);
+                s.capacityTotal = s.sections.reduce((sum, x) => sum + (x.maxCapacity ?? 0), 0);
+                s.remainingTotal = s.sections.reduce((sum, x) => sum + getRemaining(x), 0);
+            }
+            return subjects;
+        }
+
+        function formatShortDate(date) {
+            const dd = String(date.getDate()).padStart(2, "0");
+            const mm = String(date.getMonth() + 1).padStart(2, "0");
+            return `${dd}/${mm}`;
+        }
+
+        function initHeaderWidgets() {
+            const now = new Date();
+            const start = new Date(now);
+            start.setDate(now.getDate() - 3);
+            const end = new Date(now);
+            end.setDate(now.getDate() + 7);
+            periodWindow.textContent = `⏱ ${formatShortDate(start)} 00:00 → ${formatShortDate(end)} 23:00`;
+
+            let secondsLeft = 60 * 60;
+            setInterval(() => {
+                if (secondsLeft > 0) secondsLeft--;
+                const m = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
+                const s = String(secondsLeft % 60).padStart(2, "0");
+                sessionTimer.textContent = `🕒 ${m}:${s}`;
+            }, 1000);
+        }
+
+        function renderStudentHeader() {
+            const profile = getStudentProfile(activeStudentId);
+            studentNameEl.textContent = `- ${profile.name}`;
+            studentMetaEl.textContent = `Lớp: ${profile.className} - Khoa: ${profile.faculty}`;
+        }
+
+        // ================= LOG & TOAST =================
+        function addLog(prefix, message, cssClass = "") {
+            const line = document.createElement("div");
+            line.className = "log-line " + cssClass;
+            const time = new Date().toLocaleTimeString("vi-VN");
+            line.textContent = `[${time}] [${prefix}] ${message}`;
+            logBox.appendChild(line);
+            logBox.scrollTop = logBox.scrollHeight;
+        }
+
+        function showToast(message, type = "info") {
+            const el = document.createElement("div");
+            el.className = "toast " + type;
+            el.textContent = message;
+            toastContainer.appendChild(el);
+            setTimeout(() => el.remove(), 3500);
+        }
+
+        function updateConnectionUI(state) {
+            if (state === "online") {
+                btnConnToggle.className = "ready-btn online";
+                btnConnToggle.textContent = "✔ Sẵn sàng";
+                btnConnect.disabled = true;
+                btnDisconnect.disabled = false;
+                btnEcho.disabled = false;
+            } else if (state === "reconnecting") {
+                btnConnToggle.className = "ready-btn reconnecting";
+                btnConnToggle.textContent = "◌ Đang kết nối lại...";
+                btnConnect.disabled = true;
+                btnDisconnect.disabled = false;
+                btnEcho.disabled = true;
+            } else {
+                btnConnToggle.className = "ready-btn offline";
+                btnConnToggle.textContent = "● Chưa kết nối";
+                btnConnect.disabled = false;
+                btnDisconnect.disabled = true;
+                btnEcho.disabled = true;
+            }
+            renderRightTable();
+        }
+
+        // ================= RENDER BẢNG TRÁI (GOM THEO MÔN HỌC) =================
+        function renderLeftTable() {
+            leftCourseBody.innerHTML = "";
+            const subjects = buildSubjects();
+
+            if (subjects.length === 0) {
+                const tr = document.createElement("tr");
+                const td = document.createElement("td");
+                td.colSpan = 4;
+                td.className = "empty-cell";
+                td.textContent = "Chưa tải được dữ liệu. Kiểm tra CourseCapacity.GrpcService đang chạy ở cổng 5101.";
+                tr.appendChild(td);
+                leftCourseBody.appendChild(tr);
+                return;
+            }
+
+            const registeredIds = new Set(myRegistrations.map(r => r.course?.id));
+
+            subjects.forEach((s, idx) => {
+                const isSelected = s.code === selectedSubjectCode;
+                const regCount = s.sections.filter(sec => registeredIds.has(sec.id)).length;
+                const tr = document.createElement("tr");
+                if (isSelected) tr.className = "row-selected";
+
+                const tdStt = document.createElement("td");
+                tdStt.className = "td-center";
+                tdStt.style.fontWeight = isSelected ? "700" : "500";
+                tdStt.textContent = String(idx + 1);
+
+                const tdInfo = document.createElement("td");
+                const title = document.createElement("div");
+                title.className = "course-title";
+                title.textContent = `${s.code} - ${s.name}`;
+                tdInfo.appendChild(title);
+
+                const badges = document.createElement("div");
+                badges.className = "badge-row";
+
+                const typeBadge = document.createElement("span");
+                if (regCount > 0) {
+                    typeBadge.className = "pill pill-green";
+                    typeBadge.textContent = `Đã ĐK ${regCount}/${s.sections.length} lớp`;
+                } else {
+                    typeBadge.className = "pill " + (idx === 0 ? "pill-cyan" : "pill-blue");
+                    typeBadge.textContent = "Học lần đầu";
+                }
+                badges.appendChild(typeBadge);
+
+                const secCountBadge = document.createElement("span");
+                secCountBadge.className = "pill pill-slate";
+                secCountBadge.textContent = `${s.sections.length} lớp`;
+                badges.appendChild(secCountBadge);
+
+                if (s.remainingTotal <= 0) {
+                    const fullBadge = document.createElement("span");
+                    fullBadge.className = "pill pill-red";
+                    fullBadge.textContent = "Hết chỗ";
+                    badges.appendChild(fullBadge);
+                } else if (s.remainingTotal <= 3) {
+                    const lowBadge = document.createElement("span");
+                    lowBadge.className = "pill pill-amber";
+                    lowBadge.textContent = `Còn ${s.remainingTotal} chỗ`;
+                    badges.appendChild(lowBadge);
+                }
+
+                tdInfo.appendChild(badges);
+
+                const tdCap = document.createElement("td");
+                tdCap.className = "td-center";
+                tdCap.style.fontWeight = isSelected ? "700" : "500";
+                tdCap.textContent = `${s.enrolledTotal}/${s.capacityTotal}`;
+
+                const tdAct = document.createElement("td");
+                tdAct.className = "td-center";
+                const btnPick = document.createElement("button");
+                btnPick.type = "button";
+                btnPick.className = "btn btn-sm " + (isSelected ? "btn-outline-dark" : "btn-outline-primary");
+                btnPick.textContent = isSelected ? "Bỏ chọn" : "Chọn";
+                btnPick.onclick = () => {
+                    selectedSubjectCode = isSelected ? null : s.code;
+                    renderLeftTable();
+                    renderRightTable();
+                };
+                tdAct.appendChild(btnPick);
+
+                tr.append(tdStt, tdInfo, tdCap, tdAct);
+                leftCourseBody.appendChild(tr);
+            });
+        }
+
+        // ================= RENDER BẢNG PHẢI (CÁC LỚP TÍN CHỈ) =================
+        function getFilteredClasses() {
+            let list = [...courses].sort((a, b) => {
+                const subCmp = getSubjectKey(a.code).localeCompare(getSubjectKey(b.code), "vi");
+                return subCmp !== 0 ? subCmp : a.code.localeCompare(b.code, "vi");
+            });
+            if (selectedSubjectCode !== null) {
+                list = list.filter(c => getSubjectKey(c.code) === selectedSubjectCode);
+            }
+            const filter = groupFilterSelect.value;
+            if (filter === "open") {
+                list = list.filter(c => getRemaining(c) > 0);
+            } else if (filter === "full") {
+                list = list.filter(c => getRemaining(c) <= 0);
+            } else if (filter === "watched") {
+                list = list.filter(c => joinedGroups.has(c.code));
+            }
+            return list;
+        }
+
+        function renderRightTable() {
+            rightClassBody.innerHTML = "";
+            const list = getFilteredClasses();
+
+            if (list.length === 0) {
+                const tr = document.createElement("tr");
+                const td = document.createElement("td");
+                td.colSpan = 6;
+                td.className = "empty-cell";
+                td.textContent = "Không có lớp tín chỉ nào phù hợp với bộ lọc hiện tại.";
+                tr.appendChild(td);
+                rightClassBody.appendChild(tr);
+                return;
+            }
+
+            const registeredIds = new Set(myRegistrations.map(r => r.course?.id));
+
+            list.forEach((c, idx) => {
+                const remain = getRemaining(c);
+                const isFull = remain <= 0;
+                const isWatched = joinedGroups.has(c.code);
+                const isRegistered = registeredIds.has(c.id);
+                const pct = c.maxCapacity > 0 ? Math.min(100, Math.round((c.enrolledCount / c.maxCapacity) * 100)) : 100;
+
+                const tr = document.createElement("tr");
+                if (isFull) tr.className = "row-full";
+
+                const tdStt = document.createElement("td");
+                tdStt.className = "td-center";
+                tdStt.textContent = String(idx + 1);
+
+                const tdName = document.createElement("td");
+                const nameDiv = document.createElement("div");
+                nameDiv.className = "course-title";
+                nameDiv.textContent = c.name;
+                tdName.appendChild(nameDiv);
+
+                const codeDiv = document.createElement("div");
+                codeDiv.className = "course-code-sub";
+                codeDiv.textContent = `Mã lớp: ${c.code} (ID #${c.id})`;
+                tdName.appendChild(codeDiv);
+
+                if (isWatched || isRegistered) {
+                    const rowBadges = document.createElement("div");
+                    rowBadges.className = "badge-row";
+                    if (isRegistered) {
+                        const b = document.createElement("span");
+                        b.className = "pill pill-green";
+                        b.textContent = "Bạn đã đăng ký";
+                        rowBadges.appendChild(b);
+                    }
+                    if (isWatched) {
+                        const b = document.createElement("span");
+                        b.className = "pill pill-watch";
+                        b.textContent = "Đang theo dõi";
+                        rowBadges.appendChild(b);
+                    }
+                    tdName.appendChild(rowBadges);
+                }
+
+                const tdCap = document.createElement("td");
+                tdCap.className = "td-center";
+                tdCap.textContent = `${c.enrolledCount}/${c.maxCapacity}`;
+                const track = document.createElement("div");
+                track.className = "progress-track";
+                const fill = document.createElement("div");
+                fill.className = "progress-fill";
+                fill.style.width = `${pct}%`;
+                fill.style.background = isFull ? "#dc2626" : (remain <= 3 ? "#f59e0b" : "#16a34a");
+                track.appendChild(fill);
+                tdCap.appendChild(track);
+
+                const tdRemain = document.createElement("td");
+                tdRemain.className = "td-center";
+                if (isFull) {
+                    tdRemain.classList.add("remain-full");
+                    tdRemain.textContent = "Hết";
+                } else {
+                    tdRemain.classList.add(remain <= 3 ? "remain-low" : "remain-open");
+                    tdRemain.textContent = String(remain);
+                }
+
+                const tdWatch = document.createElement("td");
+                tdWatch.className = "td-center";
+                const btnWatch = document.createElement("button");
+                btnWatch.type = "button";
+                btnWatch.className = "btn btn-sm " + (isWatched ? "btn-outline-success" : "btn-outline-primary");
+                btnWatch.textContent = isWatched ? "Đang theo dõi" : "Theo dõi";
+                btnWatch.disabled = isWatched;
+                btnWatch.onclick = () => watchCourseGroup(c.code);
+                tdWatch.appendChild(btnWatch);
+
+                const tdAction = document.createElement("td");
+                tdAction.className = "td-center";
+                const btnReg = document.createElement("button");
+                btnReg.type = "button";
+                btnReg.className = "btn btn-sm btn-outline-primary";
+                btnReg.textContent = isRegistered ? "Đã ĐK" : "Đăng ký";
+                if (isFull) {
+                    btnReg.disabled = true;
+                    btnReg.title = "Lớp đã hết chỗ";
+                } else if (isRegistered) {
+                    btnReg.title = "Bấm lại để kiểm chứng chống trùng (409 Conflict)";
+                }
+                btnReg.onclick = () => registerCourse(c.id, activeStudentId, c.code);
+                tdAction.appendChild(btnReg);
+
+                tr.append(tdStt, tdName, tdCap, tdRemain, tdWatch, tdAction);
+                rightClassBody.appendChild(tr);
+            });
+        }
+
+        // ================= RENDER HỌC PHẦN ĐÃ ĐĂNG KÝ =================
+        function renderMyRegistrations() {
+            const profile = getStudentProfile(activeStudentId);
+            myRegsHeader.textContent = `Danh sách học phần đã đăng ký (${activeStudentId} - ${profile.name})`;
+            myRegsBody.innerHTML = "";
+
+            if (myRegistrations.length === 0) {
+                const tr = document.createElement("tr");
+                const td = document.createElement("td");
+                td.colSpan = 5;
+                td.className = "empty-cell";
+                td.textContent = `Sinh viên ${activeStudentId} (${profile.name}) chưa có lượt đăng ký đang hoạt động.`;
+                tr.appendChild(td);
+                myRegsBody.appendChild(tr);
+                return;
+            }
+
+            myRegistrations.forEach((reg, idx) => {
+                const c = reg.course || {};
+                const tr = document.createElement("tr");
+
+                const tdStt = document.createElement("td");
+                tdStt.className = "td-center";
+                tdStt.textContent = String(idx + 1);
+
+                const tdCourse = document.createElement("td");
+                const name = document.createElement("div");
+                name.className = "course-title";
+                name.textContent = `${c.code || "?"} - ${c.name || "Không rõ"}`;
+                const sub = document.createElement("div");
+                sub.className = "course-code-sub";
+                sub.textContent = `Mã ĐK: #${reg.id}`;
+                tdCourse.append(name, sub);
+
+                const tdTime = document.createElement("td");
+                tdTime.className = "td-center";
+                const dt = reg.createdAt ? new Date(reg.createdAt) : null;
+                tdTime.textContent = dt ? dt.toLocaleString("vi-VN") : "-";
+
+                const tdStatus = document.createElement("td");
+                tdStatus.className = "td-center";
+                const badge = document.createElement("span");
+                badge.className = "pill pill-green";
+                badge.textContent = reg.status || "Active";
+                tdStatus.appendChild(badge);
+
+                const tdCancel = document.createElement("td");
+                tdCancel.className = "td-center";
+                const btnCancel = document.createElement("button");
+                btnCancel.type = "button";
+                btnCancel.className = "btn btn-sm btn-outline-danger";
+                btnCancel.textContent = "Hủy ĐK";
+                btnCancel.onclick = () => cancelRegistration(reg.id, c.code || "");
+                tdCancel.appendChild(btnCancel);
+
+                tr.append(tdStt, tdCourse, tdTime, tdStatus, tdCancel);
+                myRegsBody.appendChild(tr);
+            });
+        }
+
+        // ================= GỌI API REST =================
+        async function loadCourses() {
+            try {
+                const res = await fetch("/courses");
+                if (!res.ok) {
+                    const err = await res.json().catch(() => null);
+                    courses = [];
+                    renderLeftTable();
+                    renderRightTable();
+                    const msg = `Lỗi tải /courses (${res.status}): ${err?.message || "Dịch vụ gRPC không sẵn sàng"}`;
+                    addLog("Lỗi", msg, "log-error");
+                    showToast(msg, "error");
+                    return;
+                }
+                courses = await res.json();
+                const subjectKeys = new Set(courses.map(c => getSubjectKey(c.code)));
+                if (selectedSubjectCode !== null && !subjectKeys.has(selectedSubjectCode)) {
+                    selectedSubjectCode = null;
+                }
+                renderLeftTable();
+                renderRightTable();
+            } catch (err) {
+                courses = [];
+                renderLeftTable();
+                renderRightTable();
+                addLog("Lỗi", `Không gọi được GET /courses: ${err.message}`, "log-error");
+                showToast("Không kết nối được tới API /courses", "error");
+            }
+        }
+
+        async function loadMyRegistrations() {
+            try {
+                const res = await fetch(`/students/${encodeURIComponent(activeStudentId)}/registrations`);
+                if (!res.ok) {
+                    myRegistrations = [];
+                    renderMyRegistrations();
+                    renderLeftTable();
+                    renderRightTable();
+                    return;
+                }
+                myRegistrations = await res.json();
+                renderMyRegistrations();
+                renderLeftTable();
+                renderRightTable();
+            } catch (err) {
+                addLog("Lỗi", `Không tải được ĐK của ${activeStudentId}: ${err.message}`, "log-error");
+            }
+        }
+
+        async function refreshAll() {
+            await Promise.all([loadCourses(), loadMyRegistrations()]);
+        }
+
+        async function registerCourse(courseId, studentId, courseCodeLabel = "") {
+            try {
+                const res = await fetch("/registrations", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ studentId, courseId })
+                });
+
+                if (!res.ok) {
+                    const err = await res.json().catch(() => null);
+                    const msg = err?.message || `Mã lỗi HTTP ${res.status}`;
+                    const codeTag = err?.code ? `[${err.code}] ` : "";
+                    addLog("Lỗi", `Đăng ký ${studentId} → ${courseCodeLabel || "ID#" + courseId} thất bại (${res.status}): ${codeTag}${msg}`, "log-error");
+                    showToast(`${res.status}: ${msg}`, res.status === 409 ? "warning" : "error");
+                    return;
+                }
+
+                const data = await res.json();
+                if (data.course) {
+                    courses = courses.map(c => c.id === data.course.id ? data.course : c);
+                }
+                addLog(
+                    "POST",
+                    `Đăng ký ${studentId} vào ${data.course.code} thành công (#${data.registration.id}) → ${data.course.enrolledCount}/${data.course.maxCapacity}`,
+                    "log-post"
+                );
+                showToast(`Đăng ký thành công lớp ${data.course.code} cho ${studentId}`, "success");
+
+                if (studentId.toLowerCase() === activeStudentId.toLowerCase()) {
+                    await loadMyRegistrations();
+                } else {
+                    renderLeftTable();
+                    renderRightTable();
+                }
+            } catch (err) {
+                addLog("Lỗi", `Lỗi mạng POST /registrations: ${err.message}`, "log-error");
+                showToast("Lỗi gọi API đăng ký", "error");
+            }
+        }
+
+        async function cancelRegistration(regId, courseCodeLabel) {
+            try {
+                const res = await fetch(`/registrations/${regId}`, { method: "DELETE" });
+                if (!res.ok) {
+                    const err = await res.json().catch(() => null);
+                    const msg = err?.message || `Mã lỗi HTTP ${res.status}`;
+                    addLog("Lỗi", `Hủy ĐK #${regId} thất bại (${res.status}): ${msg}`, "log-error");
+                    showToast(`Hủy lỗi (${res.status}): ${msg}`, "error");
+                    return;
+                }
+
+                const data = await res.json();
+                if (data.course) {
+                    courses = courses.map(c => c.id === data.course.id ? data.course : c);
+                }
+                addLog("DELETE", `Đã hủy đăng ký #${regId} (${courseCodeLabel}) và trả lại chỗ qua gRPC.`, "log-delete");
+                showToast(`Đã hủy đăng ký lớp ${courseCodeLabel}`, "success");
+                await loadMyRegistrations();
+            } catch (err) {
+                addLog("Lỗi", `Lỗi mạng DELETE /registrations/${regId}: ${err.message}`, "log-error");
+            }
+        }
+
+        // ================= HÀNH ĐỘNG SIGNALR =================
+        async function startSignalR() {
+            if (isConnected()) return;
+            try {
+                await connection.start();
+                updateConnectionUI("online");
+                showToast("Đã kết nối SignalR Hub!", "success");
+            } catch (err) {
+                updateConnectionUI("offline");
+                addLog("Lỗi", `Kết nối SignalR thất bại: ${err.message}`, "log-error");
+                showToast("Không kết nối được SignalR", "error");
+            }
+        }
+
+        async function stopSignalR() {
+            if (connection.state === signalR.HubConnectionState.Disconnected) return;
+            await connection.stop();
+        }
+
+        async function watchCourseGroup(courseCode) {
+            if (!isConnected()) {
+                await startSignalR();
+                if (!isConnected()) return;
+            }
+            try {
+                await connection.invoke("WatchCourse", courseCode);
+                joinedGroups.add(courseCode);
+                renderRightTable();
+                showToast(`Đang theo dõi lớp ${courseCode}`, "success");
+            } catch (err) {
+                addLog("Lỗi", `Không tham gia được nhóm ${courseCode}: ${err.message}`, "log-error");
+            }
+        }
+
+        connection.on("SystemMessage", msg => addLog("Hệ thống", msg, "log-system"));
+        connection.on("PersonalMessage", msg => {
+            addLog("Cá nhân", msg, "log-personal");
+            showToast(msg, "info");
+        });
+        connection.on("GroupMessage", msg => addLog("Nhóm", msg, "log-group"));
+        connection.on("GlobalAnnouncement", msg => {
+            addLog("Broadcast", msg, "log-broadcast");
+            showToast(msg, "warning");
+        });
+        connection.on("CourseCapacityUpdated", updated => {
+            const remain = getRemaining(updated);
+            const normalized = { ...updated, remainingSeats: remain };
+            courses = courses.map(c => c.id === normalized.id ? normalized : c);
+            renderLeftTable();
+            renderRightTable();
+            addLog(
+                `Nhóm ${normalized.code}`,
+                `Cập nhật sĩ số real-time: ${normalized.enrolledCount}/${normalized.maxCapacity} (còn ${remain} chỗ)`,
+                "log-group"
+            );
+        });
+
+        connection.onreconnecting(() => updateConnectionUI("reconnecting"));
+        connection.onreconnected(() => {
+            joinedGroups.clear();
+            updateConnectionUI("online");
+            addLog("Hệ thống", "Đã kết nối lại SignalR. Vui lòng bấm Theo dõi lại các lớp cần nhận thông báo.", "log-system");
+        });
+        connection.onclose(() => {
+            joinedGroups.clear();
+            updateConnectionUI("offline");
+            addLog("Hệ thống", "Đã ngắt kết nối khỏi SignalR Hub.", "log-system");
+        });
+
+        // ================= GẮN SỰ KIỆN =================
+        btnConnToggle.onclick = () => isConnected() ? stopSignalR() : startSignalR();
+        btnConnect.onclick = startSignalR;
+        btnDisconnect.onclick = stopSignalR;
+
+        btnEcho.onclick = async () => {
+            if (!isConnected()) return;
+            await connection.invoke("CheckMyStatus", activeStudentId);
+        };
+
+        btnSwitchStudent.onclick = () => {
+            const nextId = studentIdInput.value.trim();
+            if (!nextId) {
+                showToast("Mã sinh viên không được để trống!", "error");
+                return;
+            }
+            activeStudentId = nextId;
+            renderStudentHeader();
+            const profile = getStudentProfile(activeStudentId);
+            addLog("Hệ thống", `Chuyển sang hồ sơ sinh viên: ${activeStudentId} - ${profile.name}`, "log-system");
+            showToast(`Đã chuyển sang ${activeStudentId} (${profile.name})`, "info");
+            loadMyRegistrations();
+        };
+
+        studentIdInput.addEventListener("keydown", e => {
+            if (e.key === "Enter") btnSwitchStudent.click();
+        });
+
+        navHome.onclick = () => {
+            selectedSubjectCode = null;
+            groupFilterSelect.value = "all";
+            renderLeftTable();
+            renderRightTable();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        };
+
+        groupFilterSelect.onchange = renderRightTable;
+        btnReload.onclick = refreshAll;
+
+        btnSimOther.onclick = () => {
+            const candidates = selectedSubjectCode
+                ? courses.filter(c => getSubjectKey(c.code) === selectedSubjectCode)
+                : courses;
+            const target = candidates.find(c => getRemaining(c) > 0)
+                || courses.find(c => getRemaining(c) > 0)
+                || courses[0];
+            if (!target) return;
+            const randomSv = "SV" + Math.floor(Math.random() * 900 + 100);
+            registerCourse(target.id, randomSv, target.code);
+        };
+
+        btnTestFull.onclick = () => {
+            const fullCourse = courses.find(c => getRemaining(c) <= 0);
+            if (!fullCourse) {
+                showToast("Hiện chưa có lớp nào đầy để test lỗi 400.", "warning");
+                return;
+            }
+            registerCourse(fullCourse.id, "SVTEST" + Math.floor(Math.random() * 90 + 10), fullCourse.code);
+        };
+
+        btnClearLog.onclick = () => {
+            logBox.innerHTML = "";
+        };
+
+        // ================= KHỞI ĐỘNG =================
+        initHeaderWidgets();
+        renderStudentHeader();
+        refreshAll();
+    </script>
+</body>
+</html>

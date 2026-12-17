@@ -1,0 +1,38 @@
+syntax = "proto3";
+
+option csharp_namespace = "CourseRegistration.Grpc";
+
+package coursereg.capacity;
+
+service CourseCapacityService {
+  rpc GetCourses (EmptyRequest) returns (CourseListReply);
+  rpc GetCourse (CourseIdRequest) returns (CourseInfo);
+  rpc ReserveSeat (CourseIdRequest) returns (SeatChangeReply);
+  rpc ReleaseSeat (CourseIdRequest) returns (SeatChangeReply);
+}
+
+message EmptyRequest {
+}
+
+message CourseIdRequest {
+  int32 course_id = 1;
+}
+
+message CourseInfo {
+  int32 id = 1;
+  string code = 2;
+  string name = 3;
+  int32 max_capacity = 4;
+  int32 enrolled_count = 5;
+  int32 remaining_seats = 6;
+}
+
+message CourseListReply {
+  repeated CourseInfo courses = 1;
+}
+
+message SeatChangeReply {
+  bool success = 1;
+  string message = 2;
+  CourseInfo course = 3;
+}

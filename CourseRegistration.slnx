@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/CourseCapacity.GrpcService/CourseCapacity.GrpcService.csproj" />
     <Project Path="src/CourseRegistration.Api/CourseRegistration.Api.csproj" />
     <Project Path="src/CourseRegistration.Client/CourseRegistration.Client.csproj" />
     <Project Path="src/PingApi/PingApi.csproj" />
