@@ -3,6 +3,8 @@
     <Project Path="src/CourseCapacity.GrpcService/CourseCapacity.GrpcService.csproj" />
     <Project Path="src/CourseRegistration.Api/CourseRegistration.Api.csproj" />
     <Project Path="src/CourseRegistration.Client/CourseRegistration.Client.csproj" />
+    <Project Path="src/CourseRegistration.Contracts/CourseRegistration.Contracts.csproj" />
     <Project Path="src/PingApi/PingApi.csproj" />
+    <Project Path="src/Registration.Worker/Registration.Worker.csproj" />
   </Folder>
 </Solution>

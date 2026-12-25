@@ -1,8 +1,15 @@
+// >>> [THÊM MỚI - TUẦN 6: using]
+using System.Collections.Concurrent;
+using System.Globalization;
+using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
+using CourseRegistration.Contracts;
 using CourseRegistration.Grpc;
 using Grpc.Core;
 using Grpc.Net.Client;
 using Microsoft.AspNetCore.SignalR;
+using RabbitMQ.Client;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSignalR();
@@ -14,16 +21,19 @@ builder.Services.AddSingleton(provider =>
     new CourseCapacityService.CourseCapacityServiceClient(
         provider.GetRequiredService<GrpcChannel>()));
 
+// >>> [THÊM MỚI - TUẦN 6: dang ky DI cho RabbitMQ]
+builder.Services.AddSingleton<RegistrationJobStore>();
+builder.Services.AddSingleton<RabbitMqPublisher>();
+
 var app = builder.Build();
 
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
-// Danh sach dang ky tam luu RAM (se chuyen sang Database o tuan sau)
+// Danh sach dang ky tam luu RAM
 var regLock = new object();
 var registrations = new List<Registration>();
 var nextRegId = 1;
-// >>> [VỊ TRÍ 1 - ĐÃ CÓ SẴN, GIỮ NGUYÊN]
 var pendingSubjectKeys = new HashSet<(string StudentId, string SubjectCode)>();
 
 // ================= 1. REST API (GOI COURSE CAPACITY QUA gRPC) =================
@@ -69,7 +79,6 @@ app.MapGet("/courses/{id:int}", async (
     }
 });
 
-// >>> [VỊ TRÍ 2 - BẮT ĐẦU SỬA: THAY TOÀN BỘ POST /registrations]
 // POST /registrations
 app.MapPost("/registrations", async (
     CreateRegistrationRequest req,
@@ -82,7 +91,6 @@ app.MapPost("/registrations", async (
 
     var studentId = req.StudentId.Trim();
 
-    // Lay danh sach lop hien tai tu gRPC de doi chieu ma hoc phan goc (vd: INT3306)
     CourseListReply allCoursesReply;
     try
     {
@@ -123,7 +131,6 @@ app.MapPost("/registrations", async (
                 "DUPLICATE_SUBJECT",
                 $"Sinh vien da dang ky lop {conflictCourse.Code} cua hoc phan {targetSubject}. Vui long huy lop cu truoc khi doi sang {targetCourse.Code}."));
 
-        // Chan truong hop gui 2 request N1 va N2 cung luc trong khi cho gRPC phan hoi
         if (!pendingSubjectKeys.Add(pendingKey))
             return Results.Conflict(new ApiError(
                 "REGISTRATION_IN_PROGRESS",
@@ -172,7 +179,6 @@ app.MapPost("/registrations", async (
 
     return Results.Created($"/registrations/{reg.Id}", new { Registration = reg, Course = updatedCourse });
 });
-// >>> [VỊ TRÍ 2 - KẾT THÚC SỬA]
 
 // DELETE /registrations/{id}
 app.MapDelete("/registrations/{id:int}", async (
@@ -288,19 +294,56 @@ app.MapPost("/graphql", async (
 // ================= 3. SIGNALR HUB (TUAN 3) =================
 app.MapHub<CourseHub>("/hubs/courses");
 
+// >>> [THÊM MỚI - TUẦN 6: endpoint RabbitMQ bat dong bo]
+// ================= 4. RABBITMQ ASYNC REGISTRATION (TUAN 6) =================
+app.MapPost("/api/registrations/async", async (
+    AsyncRegistrationRequest request,
+    RegistrationJobStore store,
+    RabbitMqPublisher publisher,
+    CancellationToken ct) =>
+{
+    if (string.IsNullOrWhiteSpace(request.StudentId))
+        return Results.BadRequest(new ApiError("INVALID_STUDENT", "Ma sinh vien khong duoc rong."));
+    if (request.CourseId <= 0)
+        return Results.BadRequest(new ApiError("INVALID_COURSE", "Ma lop hoc phan khong hop le."));
+
+    var studentId = request.StudentId.Trim();
+    var jobId = store.CreateProcessingJob();
+    var job = new RegistrationJobMessage(
+        jobId,
+        studentId,
+        request.CourseId,
+        request.Priority,
+        DateTimeOffset.UtcNow);
+
+    await publisher.PublishAsync(job, ct);
+
+    return Results.Accepted(
+        $"/api/registrations/async/{jobId}",
+        new RegistrationAcceptedResponse(jobId, "Processing", $"/api/registrations/async/{jobId}"));
+});
+
+app.MapGet("/api/registrations/async/{jobId:int}", (
+    int jobId,
+    RegistrationJobStore store) =>
+{
+    var status = store.GetStatus(jobId);
+    return status is null
+        ? Results.NotFound(new ApiError("NOT_FOUND", "Khong tim thay phieu dang ky."))
+        : Results.Ok(new RegistrationStatusResponse(jobId, status));
+});
+
 app.Run();
 
 // ================= HAM HO TRO =================
 static Course ToCourseDto(CourseInfo c) =>
     new(c.Id, c.Code, c.Name, c.MaxCapacity, c.EnrolledCount);
 
-// >>> [VỊ TRÍ 3 - THÊM MỚI HÀM TÁCH MÃ MÔN]
 static string GetSubjectCode(string code)
 {
     var dotIndex = code.IndexOf('.');
     return dotIndex > 0 ? code[..dotIndex].Trim() : code.Trim();
 }
-// >>> [VỊ TRÍ 3 - KẾT THÚC THÊM MỚI]
 
 static IResult MapGrpcError(RpcException ex) => ex.StatusCode switch
 {
@@ -424,5 +467,59 @@ public class CourseHub : Hub
     {
         await Clients.All.SendAsync("SystemMessage", $"Client {Context.ConnectionId[..8]} da ngat ket noi.");
         await base.OnDisconnectedAsync(exception);
+    }
+}
+
+// >>> [THÊM MỚI - TUẦN 6: store & publisher RabbitMQ]
+// ================= RABBITMQ STORE & PUBLISHER (TUAN 6) =================
+public sealed class RegistrationJobStore
+{
+    private int _nextJobId = 1000;
+    private readonly ConcurrentDictionary<int, string> _statuses = new();
+
+    public int CreateProcessingJob()
+    {
+        var jobId = Interlocked.Increment(ref _nextJobId);
+        _statuses[jobId] = "Processing";
+        return jobId;
+    }
+
+    public string? GetStatus(int jobId) =>
+        _statuses.GetValueOrDefault(jobId);
+}
+
+public sealed class RabbitMqPublisher(IConfiguration configuration)
+{
+    private readonly string _hostName = configuration["RabbitMq:HostName"] ?? "localhost";
+
+    public async Task PublishAsync(RegistrationJobMessage job, CancellationToken ct)
+    {
+        var factory = new ConnectionFactory { HostName = _hostName };
+        await using var connection = await factory.CreateConnectionAsync(ct);
+        await using var channel = await connection.CreateChannelAsync(cancellationToken: ct);
+
+        await channel.QueueDeclareAsync(
+            queue: MessagingNames.RegistrationQueue,
+            durable: true,
+            exclusive: false,
+            autoDelete: false,
+            arguments: null,
+            cancellationToken: ct);
+
+        var body = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(job));
+        var properties = new BasicProperties
+        {
+            ContentType = "application/json",
+            MessageId = job.JobId.ToString(CultureInfo.InvariantCulture),
+            Persistent = true
+        };
+
+        await channel.BasicPublishAsync(
+            exchange: string.Empty,
+            routingKey: MessagingNames.RegistrationQueue,
+            mandatory: false,
+            basicProperties: properties,
+            body: body,
+            cancellationToken: ct);
     }
 }
